@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "CurtainProduct": {
+      "title": "CurtainProduct",
+      "description": "Catalog curtain item with fabric, pricing, care notes, and compressed photo/preset URL.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fabric": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "colorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "colorHex": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "style": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "room": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "basePrice": { "type": "number" },
+        "pricePerSqFt": { "type": "number" },
+        "stock": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "gsm": { "type": "integer" },
+        "opacity": { "type": "string", "maxLength": 120 },
+        "washingCare": { "type": "string", "maxLength": 500 },
+        "aiNotes": { "type": "string", "maxLength": 800 },
+        "description": { "type": "string", "maxLength": 800 },
+        "imageUrl": { "type": "string", "maxLength": 250000 },
+        "videoUrl": { "type": "string", "maxLength": 1000 },
+        "pattern": { "type": "string", "maxLength": 24 },
+        "featured": { "type": "boolean" },
+        "isNew": { "type": "boolean" },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string", "maxLength": 80 },
+              "dimensions": { "type": "string", "maxLength": 60 },
+              "price": { "type": "number" }
+            }
+          }
+        }
+      },
+      "required": ["id", "name", "fabric", "colorName", "colorHex", "style", "room", "basePrice", "pricePerSqFt", "stock", "active", "sizes"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Studio configuration, contacts, delivery zones, add-on rates, coupons, and Android APK config.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "supportContactName": { "type": "string", "maxLength": 80 },
+        "supportPhone": { "type": "string", "maxLength": 20 },
+        "whatsappPhone": { "type": "string", "maxLength": 20 },
+        "installationContactName": { "type": "string", "maxLength": 80 },
+        "installationPhone": { "type": "string", "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 120 },
+        "shopAddress": { "type": "string", "maxLength": 300 },
+        "offerBannerText": { "type": "string", "maxLength": 300 },
+        "customReturnPolicy": { "type": "string", "maxLength": 800 },
+        "customReturnPolicyNotes": { "type": "string", "maxLength": 2000 },
+        "aboutUsText": { "type": "string", "maxLength": 2000 },
+        "styleVideos": { "type": "object" },
+        "apkVersion": { "type": "string", "maxLength": 40 },
+        "apkDownloadUrl": { "type": "string", "maxLength": 1000 },
+        "apkReleaseNotes": { "type": "string", "maxLength": 500 },
+        "androidPackageId": { "type": "string", "maxLength": 120 },
+        "androidSha256": { "type": "string", "maxLength": 200 },
+        "deliveryZones": { "type": "array" },
+        "addonsPricing": { "type": "object" },
+        "coupons": { "type": "array" }
+      },
+      "required": ["storeName", "supportPhone", "whatsappPhone", "installationPhone", "deliveryZones", "addonsPricing", "coupons"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer curtain order with delivery address, payment plan, items, and status history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 80 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "city": { "type": "string", "maxLength": 120 },
+        "pincode": { "type": "string", "minLength": 6, "maxLength": 10 },
+        "deliveryZoneId": { "type": "string", "maxLength": 64 },
+        "deliveryZoneName": { "type": "string", "maxLength": 120 },
+        "deliveryFee": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "paymentPlan": { "type": "string", "maxLength": 60 },
+        "paidNow": { "type": "number" },
+        "balanceOnDelivery": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "discountAmount": { "type": "number" },
+        "measurementRequested": { "type": "boolean" },
+        "preferredVisitDate": { "type": "string", "maxLength": 32 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "maxLength": 60 },
+        "statusHistory": { "type": "array" },
+        "rating": { "type": "integer" },
+        "review": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "userId", "createdAt", "customerName", "phone", "address", "pincode", "items", "subtotal", "total", "status", "statusHistory"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Home measurement or installation booking in Rajsamand & Kankroli.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 30 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "city": { "type": "string", "maxLength": 120 },
+        "pincode": { "type": "string", "maxLength": 10 },
+        "cityZone": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "timeSlot": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "windowsCount": { "type": "integer" },
+        "rodRequirement": { "type": "string", "maxLength": 120 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "measuredWidthInches": { "type": "number" },
+        "measuredHeightInches": { "type": "number" },
+        "rating": { "type": "integer" },
+        "review": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "userId", "type", "customerName", "phone", "address", "cityZone", "date", "timeSlot", "windowsCount", "status", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Publicly scoped root account document storing non-PII role marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "CustomerPrivateProfile": {
+      "title": "CustomerPrivateProfile",
+      "description": "Private saved address, city, pincode, phone, and email for a signed-in customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 400 },
+        "city": { "type": "string", "maxLength": 120 },
+        "pincode": { "type": "string", "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/CurtainProduct" },
+      "description": "Public storefront curtain products; writable only by Master Admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public store settings & pricing rules; writable only by Master Admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer curtain orders isolated to owning user or Master Admin."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Measurement & fitting bookings isolated to owning user or Master Admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User account role root document."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/CustomerPrivateProfile" },
+      "description": "Customer saved delivery & fitting address isolated strictly to owner or Master Admin."
+    }
+  }
+}

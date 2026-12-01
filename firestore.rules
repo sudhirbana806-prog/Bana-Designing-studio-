@@ -1,0 +1,346 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'sudhirbana806@gmail.com' &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll([
+          'id', 'name', 'fabric', 'colorName', 'colorHex', 'style',
+          'room', 'basePrice', 'pricePerSqFt', 'stock', 'active', 'sizes'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'fabric', 'colorName', 'colorHex', 'style',
+          'room', 'basePrice', 'pricePerSqFt', 'stock', 'active', 'sizes',
+          'gsm', 'opacity', 'washingCare', 'aiNotes', 'description',
+          'imageUrl', 'videoUrl', 'pattern', 'featured', 'isNew'
+        ])
+        && data.id == productId
+        && isNonEmptyStr(data.id, 64)
+        && isNonEmptyStr(data.name, 160)
+        && isNonEmptyStr(data.fabric, 40)
+        && isNonEmptyStr(data.colorName, 60)
+        && isNonEmptyStr(data.colorHex, 16)
+        && isNonEmptyStr(data.style, 64)
+        && isNonEmptyStr(data.room, 40)
+        && data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 500000
+        && data.pricePerSqFt is number && data.pricePerSqFt >= 0 && data.pricePerSqFt <= 50000
+        && data.stock is int && data.stock >= 0 && data.stock <= 100000
+        && data.active is bool
+        && data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 12
+        && (!('gsm' in data) || (data.gsm is int && data.gsm >= 0 && data.gsm <= 2000))
+        && (!('opacity' in data) || isOptionalStr(data.opacity, 120))
+        && (!('washingCare' in data) || isOptionalStr(data.washingCare, 500))
+        && (!('aiNotes' in data) || isOptionalStr(data.aiNotes, 800))
+        && (!('description' in data) || isOptionalStr(data.description, 800))
+        && (!('imageUrl' in data) || isOptionalStr(data.imageUrl, 250000))
+        && (!('videoUrl' in data) || isOptionalStr(data.videoUrl, 1000))
+        && (!('pattern' in data) || data.pattern in ['solid', 'woven', 'jacquard', 'sheer', 'striped'])
+        && (!('featured' in data) || data.featured is bool)
+        && (!('isNew' in data) || data.isNew is bool);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'storeName', 'supportPhone', 'whatsappPhone',
+          'installationPhone', 'deliveryZones', 'addonsPricing', 'coupons'
+        ])
+        && data.keys().hasOnly([
+          'storeName', 'supportContactName', 'supportPhone', 'whatsappPhone',
+          'installationContactName', 'installationPhone', 'email', 'shopAddress',
+          'offerBannerText', 'customReturnPolicy', 'customReturnPolicyNotes',
+          'aboutUsText', 'deliveryZones', 'addonsPricing', 'coupons', 'styleVideos',
+          'apkVersion', 'apkDownloadUrl', 'apkReleaseNotes',
+          'androidPackageId', 'androidSha256'
+        ])
+        && isNonEmptyStr(data.storeName, 120)
+        && isNonEmptyStr(data.supportPhone, 20)
+        && isNonEmptyStr(data.whatsappPhone, 20)
+        && isNonEmptyStr(data.installationPhone, 20)
+        && data.deliveryZones is list && data.deliveryZones.size() <= 20
+        && data.addonsPricing is map
+        && data.coupons is list && data.coupons.size() <= 50
+        && (!('supportContactName' in data) || isOptionalStr(data.supportContactName, 80))
+        && (!('installationContactName' in data) || isOptionalStr(data.installationContactName, 80))
+        && (!('email' in data) || isOptionalStr(data.email, 120))
+        && (!('shopAddress' in data) || isOptionalStr(data.shopAddress, 300))
+        && (!('offerBannerText' in data) || isOptionalStr(data.offerBannerText, 300))
+        && (!('customReturnPolicy' in data) || isOptionalStr(data.customReturnPolicy, 800))
+        && (!('customReturnPolicyNotes' in data) || isOptionalStr(data.customReturnPolicyNotes, 2000))
+        && (!('aboutUsText' in data) || isOptionalStr(data.aboutUsText, 2000))
+        && (!('styleVideos' in data) || data.styleVideos is map)
+        && (!('apkVersion' in data) || isOptionalStr(data.apkVersion, 40))
+        && (!('apkDownloadUrl' in data) || isOptionalStr(data.apkDownloadUrl, 1000))
+        && (!('apkReleaseNotes' in data) || isOptionalStr(data.apkReleaseNotes, 500))
+        && (!('androidPackageId' in data) || isOptionalStr(data.androidPackageId, 120))
+        && (!('androidSha256' in data) || isOptionalStr(data.androidSha256, 200));
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'createdAt', 'customerName', 'phone', 'address',
+          'pincode', 'items', 'subtotal', 'total', 'status', 'statusHistory'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'createdAt', 'customerName', 'phone', 'email',
+          'address', 'city', 'pincode', 'deliveryZoneId', 'deliveryZoneName',
+          'deliveryFee', 'paymentMethod', 'paymentPlan', 'paidNow',
+          'balanceOnDelivery', 'couponCode', 'discountAmount',
+          'measurementRequested', 'preferredVisitDate', 'items', 'subtotal',
+          'total', 'status', 'statusHistory', 'rating', 'review'
+        ])
+        && data.id == orderId
+        && isNonEmptyStr(data.id, 64)
+        && isNonEmptyStr(data.userId, 128)
+        && isNonEmptyStr(data.createdAt, 80)
+        && isNonEmptyStr(data.customerName, 120)
+        && isNonEmptyStr(data.phone, 20)
+        && isNonEmptyStr(data.address, 400)
+        && isNonEmptyStr(data.pincode, 10)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 10000000
+        && data.total is number && data.total >= 0 && data.total <= 10000000
+        && isNonEmptyStr(data.status, 60)
+        && data.statusHistory is list && data.statusHistory.size() >= 1 && data.statusHistory.size() <= 30
+        && (!('email' in data) || isOptionalStr(data.email, 120))
+        && (!('city' in data) || isOptionalStr(data.city, 120))
+        && (!('deliveryZoneId' in data) || isOptionalStr(data.deliveryZoneId, 64))
+        && (!('deliveryZoneName' in data) || isOptionalStr(data.deliveryZoneName, 120))
+        && (!('deliveryFee' in data) || (data.deliveryFee is number && data.deliveryFee >= 0))
+        && (!('paymentMethod' in data) || isOptionalStr(data.paymentMethod, 40))
+        && (!('paymentPlan' in data) || isOptionalStr(data.paymentPlan, 60))
+        && (!('paidNow' in data) || (data.paidNow is number && data.paidNow >= 0))
+        && (!('balanceOnDelivery' in data) || (data.balanceOnDelivery is number && data.balanceOnDelivery >= 0))
+        && (!('couponCode' in data) || isOptionalStr(data.couponCode, 40))
+        && (!('discountAmount' in data) || (data.discountAmount is number && data.discountAmount >= 0))
+        && (!('measurementRequested' in data) || data.measurementRequested is bool)
+        && (!('preferredVisitDate' in data) || isOptionalStr(data.preferredVisitDate, 32))
+        && (!('rating' in data) || (data.rating is int && data.rating >= 1 && data.rating <= 5))
+        && (!('review' in data) || isOptionalStr(data.review, 500));
+    }
+
+    function isValidBooking(data, bookingId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'type', 'customerName', 'phone', 'address',
+          'cityZone', 'date', 'timeSlot', 'windowsCount', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'type', 'customerName', 'phone', 'address',
+          'city', 'pincode', 'cityZone', 'date', 'timeSlot', 'windowsCount',
+          'rodRequirement', 'orderId', 'notes', 'measuredWidthInches',
+          'measuredHeightInches', 'rating', 'review', 'status', 'createdAt'
+        ])
+        && data.id == bookingId
+        && isNonEmptyStr(data.id, 64)
+        && isNonEmptyStr(data.userId, 128)
+        && data.type in ['नाप', 'इंस्टॉलेशन']
+        && isNonEmptyStr(data.customerName, 120)
+        && isNonEmptyStr(data.phone, 20)
+        && isNonEmptyStr(data.address, 400)
+        && isNonEmptyStr(data.cityZone, 120)
+        && isNonEmptyStr(data.date, 32)
+        && isNonEmptyStr(data.timeSlot, 60)
+        && data.windowsCount is int && data.windowsCount >= 1 && data.windowsCount <= 100
+        && isNonEmptyStr(data.status, 40)
+        && isNonEmptyStr(data.createdAt, 80)
+        && (!('city' in data) || isOptionalStr(data.city, 120))
+        && (!('pincode' in data) || isOptionalStr(data.pincode, 10))
+        && (!('rodRequirement' in data) || isOptionalStr(data.rodRequirement, 120))
+        && (!('orderId' in data) || isOptionalStr(data.orderId, 64))
+        && (!('notes' in data) || isOptionalStr(data.notes, 500))
+        && (!('measuredWidthInches' in data) || (data.measuredWidthInches is number && data.measuredWidthInches >= 1 && data.measuredWidthInches <= 500))
+        && (!('measuredHeightInches' in data) || (data.measuredHeightInches is number && data.measuredHeightInches >= 1 && data.measuredHeightInches <= 500))
+        && (!('rating' in data) || (data.rating is int && data.rating >= 1 && data.rating <= 5))
+        && (!('review' in data) || isOptionalStr(data.review, 500));
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt'])
+        && data.uid == userId
+        && data.role in ['customer', 'admin']
+        && (!('displayName' in data) || isOptionalStr(data.displayName, 120))
+        && isNonEmptyStr(data.createdAt, 64);
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'name', 'phone', 'email', 'address', 'city', 'pincode', 'updatedAt'])
+        && data.userId == userId
+        && (!('name' in data) || isOptionalStr(data.name, 120))
+        && (!('phone' in data) || isOptionalStr(data.phone, 20))
+        && (!('email' in data) || isOptionalStr(data.email, 120))
+        && (!('address' in data) || isOptionalStr(data.address, 400))
+        && (!('city' in data) || isOptionalStr(data.city, 120))
+        && (!('pincode' in data) || isOptionalStr(data.pincode, 10))
+        && isNonEmptyStr(data.updatedAt, 64);
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+
+    // Public catalog (non-PII): anyone may read; only Master Admin may mutate
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming(), productId);
+      allow update: if isValidId(productId) && isAdmin()
+        && incoming().id == resource.data.id
+        && isValidProduct(incoming(), productId);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Public store settings & coupons (non-PII): anyone may read; only Master Admin may mutate
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isAdmin() && isValidSettings(incoming());
+      allow update: if isValidId(settingId) && isAdmin() && isValidSettings(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Customer orders (contains PII): strictly owner or Admin
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || isDocOwner());
+      allow list: if isAdmin() || isDocOwner();
+      allow create: if isValidId(orderId)
+        && isSignedIn()
+        && (isAdmin() || incoming().userId == request.auth.uid)
+        && isValidOrder(incoming(), orderId);
+      allow update: if isValidId(orderId)
+        && incoming().id == resource.data.id
+        && incoming().userId == resource.data.userId
+        && incoming().createdAt == resource.data.createdAt
+        && (
+          (isAdmin() && isValidOrder(incoming(), orderId))
+          || (
+            isDocOwner()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'review'])
+            && isValidOrder(incoming(), orderId)
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Measurement & fitting bookings (contains PII): strictly owner or Admin
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isAdmin() || isDocOwner());
+      allow list: if isAdmin() || isDocOwner();
+      allow create: if isValidId(bookingId)
+        && isSignedIn()
+        && (isAdmin() || incoming().userId == request.auth.uid)
+        && isValidBooking(incoming(), bookingId);
+      allow update: if isValidId(bookingId)
+        && incoming().id == resource.data.id
+        && incoming().userId == resource.data.userId
+        && incoming().createdAt == resource.data.createdAt
+        && (
+          (isAdmin() && isValidBooking(incoming(), bookingId))
+          || (
+            isDocOwner()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'review'])
+            && isValidBooking(incoming(), bookingId)
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // User root accounts & Split Private Profile subcollection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && (incoming().role == 'customer' || isAdmin())
+        && isValidUserAccount(incoming(), userId);
+      allow update: if isValidId(userId)
+        && (
+          (
+            isOwner(userId)
+            && incoming().role == resource.data.role
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+            && isValidUserAccount(incoming(), userId)
+          )
+          || (isAdmin() && isValidUserAccount(incoming(), userId))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidPrivateProfile(incoming(), userId);
+        allow update: if isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && incoming().userId == resource.data.userId
+          && isValidPrivateProfile(incoming(), userId);
+        allow delete: if isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Admin registry (explicit admin privileges only managed by Admin)
+    match /admins/{userId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Health check probe only (non-PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

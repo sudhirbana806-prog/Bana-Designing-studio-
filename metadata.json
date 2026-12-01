@@ -1,0 +1,6 @@
+{
+  "name": "आँचल पर्दे — कस्टम पर्दे व होम फिटिंग",
+  "description": "पर्दों का संपूर्ण स्टोर: कैटलॉग, कस्टम नाप कैलकुलेटर, घर पर नाप व फिटिंग बुकिंग, ऑर्डर ट्रैकिंग, व्हाट्सएप सहायता और एडमिन पैनल।",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
